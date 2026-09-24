@@ -59,7 +59,8 @@ from .theme import Theme, ThemeStack
 if TYPE_CHECKING:
     from ._windows import WindowsConsoleFeatures
     from .live import Live
-    from .status import Status
+    from .spinner import SpinnerPosition
+    from .status import PersistMode, Status
 
 JUPYTER_DEFAULT_COLUMNS = 115
 JUPYTER_DEFAULT_LINES = 100
@@ -1162,6 +1163,8 @@ class Console:
         spinner_style: StyleType = "status.spinner",
         speed: float = 1.0,
         refresh_per_second: float = 12.5,
+        spinner_position: "SpinnerPosition" = "left",
+        persist: "PersistMode" = False,
     ) -> "Status":
         """Display a status and spinner.
 
@@ -1171,6 +1174,13 @@ class Console:
             spinner_style (StyleType, optional): Style of spinner. Defaults to "status.spinner".
             speed (float, optional): Speed factor for spinner animation. Defaults to 1.0.
             refresh_per_second (float, optional): Number of refreshes per second. Defaults to 12.5.
+            spinner_position ("left" | "right", optional): Which side of the status text the
+                spinner frame is rendered on. Defaults to "left".
+            persist (False | "last" | "all", optional): Leave status text behind as plain,
+                non-animated lines once the status stops, instead of erasing it. "last"
+                keeps only the final message; "all" keeps every distinct message passed
+                to ``Status.update`` as its own line. Defaults to False (erase
+                everything, as before).
 
         Returns:
             Status: A Status object that may be used as a context manager.
@@ -1184,6 +1194,8 @@ class Console:
             spinner_style=spinner_style,
             speed=speed,
             refresh_per_second=refresh_per_second,
+            spinner_position=spinner_position,
+            persist=persist,
         )
         return status_renderable
 

@@ -1,11 +1,13 @@
 from types import TracebackType
-from typing import Optional, Type
+from typing import Literal, Optional, Type
 
 from .console import Console, RenderableType
 from .jupyter import JupyterMixin
 from .live import Live
-from .spinner import Spinner
+from .spinner import Spinner, SpinnerPosition
 from .style import StyleType
+
+PersistMode = Literal[False, "last", "all"]
 
 
 class Status(JupyterMixin):
@@ -18,6 +20,16 @@ class Status(JupyterMixin):
         spinner_style (StyleType, optional): Style of spinner. Defaults to "status.spinner".
         speed (float, optional): Speed factor for spinner animation. Defaults to 1.0.
         refresh_per_second (float, optional): Number of refreshes per second. Defaults to 12.5.
+        spinner_position ("left" | "right", optional): Which side of the status text the
+            spinner frame is rendered on. Defaults to "left".
+        persist (False | "last" | "all", optional): Controls whether status text is left
+            behind in the terminal, as a plain permanent line with no spinner, once it
+            stops animating. False (the default) erases everything, matching prior
+            behaviour. "last" leaves only the final status text (the one showing when
+            the status stops) in the terminal. "all" leaves every distinct message
+            passed to :meth:`update` (and the initial ``status``) as its own permanent
+            line, building up a log of each step as the status progresses. Defaults to
+            False.
     """
 
     def __init__(
@@ -29,11 +41,23 @@ class Status(JupyterMixin):
         spinner_style: StyleType = "status.spinner",
         speed: float = 1.0,
         refresh_per_second: float = 12.5,
+        spinner_position: SpinnerPosition = "left",
+        persist: PersistMode = False,
     ):
         self.status = status
         self.spinner_style = spinner_style
         self.speed = speed
-        self._spinner = Spinner(spinner, text=status, style=spinner_style, speed=speed)
+        self.persist = persist
+        self._spinner = Spinner(
+            spinner,
+            text=status,
+            style=spinner_style,
+            speed=speed,
+            spinner_position=spinner_position,
+        )
+        # The Live display itself is always transient: the spinner animation is
+        # never left half-frozen on screen. Persistence (see `persist`) is handled
+        # separately, by printing plain, spinner-free lines to the console.
         self._live = Live(
             self.renderable,
             console=console,
@@ -57,6 +81,7 @@ class Status(JupyterMixin):
         spinner: Optional[str] = None,
         spinner_style: Optional[StyleType] = None,
         speed: Optional[float] = None,
+        spinner_position: Optional[SpinnerPosition] = None,
     ) -> None:
         """Update status.
 
@@ -65,8 +90,14 @@ class Status(JupyterMixin):
             spinner (Optional[str], optional): New spinner or None for no change. Defaults to None.
             spinner_style (Optional[StyleType], optional): New spinner style or None for no change. Defaults to None.
             speed (Optional[float], optional): Speed factor for spinner animation or None for no change. Defaults to None.
+            spinner_position (Optional["left" | "right"], optional): Which side of the
+                status text the spinner frame is rendered on, or None for no change. Defaults to None.
         """
         if status is not None:
+            if self.persist == "all":
+                # Commit the outgoing message to the terminal's scrollback, as a
+                # plain line with no spinner, before replacing it.
+                self.console.print(self.status)
             self.status = status
         if spinner_style is not None:
             self.spinner_style = spinner_style
@@ -74,12 +105,19 @@ class Status(JupyterMixin):
             self.speed = speed
         if spinner is not None:
             self._spinner = Spinner(
-                spinner, text=self.status, style=self.spinner_style, speed=self.speed
+                spinner,
+                text=self.status,
+                style=self.spinner_style,
+                speed=self.speed,
+                spinner_position=spinner_position or self._spinner.spinner_position,
             )
             self._live.update(self.renderable, refresh=True)
         else:
             self._spinner.update(
-                text=self.status, style=self.spinner_style, speed=self.speed
+                text=self.status,
+                style=self.spinner_style,
+                speed=self.speed,
+                spinner_position=spinner_position,
             )
 
     def start(self) -> None:
@@ -89,6 +127,10 @@ class Status(JupyterMixin):
     def stop(self) -> None:
         """Stop the spinner animation."""
         self._live.stop()
+        if self.persist:
+            # Leave the final message behind as a plain, non-animated line -
+            # never a frozen spinner frame.
+            self.console.print(self.status)
 
     def __rich__(self) -> RenderableType:
         return self.renderable
@@ -129,3 +171,12 @@ if __name__ == "__main__":  # pragma: no cover
         )
         sleep(5)
     console.print("[bold green]Covid deleted successfully")
+
+    # persist="all" is an alternative to manual console.log() calls above:
+    # it automatically leaves every status message behind as a permanent line.
+    with console.status("[magenta]Restarting scan", persist="all") as status:
+        sleep(2)
+        status.update("[bold blue]Re-scanning for Covid")
+        sleep(2)
+        status.update("[bold green]All clear")
+        sleep(2)

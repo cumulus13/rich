@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, List, Optional, Union, cast
+from typing import TYPE_CHECKING, List, Literal, Optional, Union, cast
 
 from ._spinners import SPINNERS
 from .measure import Measurement
@@ -9,15 +9,19 @@ if TYPE_CHECKING:
     from .console import Console, ConsoleOptions, RenderableType, RenderResult
     from .style import StyleType
 
+SpinnerPosition = Literal["left", "right"]
+
 
 class Spinner:
     """A spinner animation.
 
     Args:
         name (str): Name of spinner (run python -m rich.spinner).
-        text (RenderableType, optional): A renderable to display at the right of the spinner (str or Text typically). Defaults to "".
+        text (RenderableType, optional): A renderable to display next to the spinner (str or Text typically). Defaults to "".
         style (StyleType, optional): Style for spinner animation. Defaults to None.
         speed (float, optional): Speed factor for animation. Defaults to 1.0.
+        spinner_position ("left" | "right", optional): Which side of ``text`` the spinner
+            frame is rendered on. Defaults to "left".
 
     Raises:
         KeyError: If name isn't one of the supported spinner animations.
@@ -30,6 +34,7 @@ class Spinner:
         *,
         style: Optional["StyleType"] = None,
         speed: float = 1.0,
+        spinner_position: SpinnerPosition = "left",
     ) -> None:
         try:
             spinner = SPINNERS[name]
@@ -44,6 +49,11 @@ class Spinner:
         self.start_time: Optional[float] = None
         self.style = style
         self.speed = speed
+        if spinner_position not in ("left", "right"):
+            raise ValueError(
+                f'spinner_position must be "left" or "right", not {spinner_position!r}'
+            )
+        self.spinner_position: SpinnerPosition = spinner_position
         self.frame_no_offset: float = 0.0
         self._update_speed = 0.0
 
@@ -86,10 +96,15 @@ class Spinner:
         if not self.text:
             return frame
         elif isinstance(self.text, (str, Text)):
+            if self.spinner_position == "right":
+                return Text.assemble(self.text, " ", frame)
             return Text.assemble(frame, " ", self.text)
         else:
             table = Table.grid(padding=1)
-            table.add_row(frame, self.text)
+            if self.spinner_position == "right":
+                table.add_row(self.text, frame)
+            else:
+                table.add_row(frame, self.text)
             return table
 
     def update(
@@ -98,13 +113,16 @@ class Spinner:
         text: "RenderableType" = "",
         style: Optional["StyleType"] = None,
         speed: Optional[float] = None,
+        spinner_position: Optional[SpinnerPosition] = None,
     ) -> None:
         """Updates attributes of a spinner after it has been started.
 
         Args:
-            text (RenderableType, optional): A renderable to display at the right of the spinner (str or Text typically). Defaults to "".
+            text (RenderableType, optional): A renderable to display next to the spinner (str or Text typically). Defaults to "".
             style (StyleType, optional): Style for spinner animation. Defaults to None.
             speed (float, optional): Speed factor for animation. Defaults to None.
+            spinner_position ("left" | "right", optional): Which side of ``text`` the
+                spinner frame is rendered on, or None for no change. Defaults to None.
         """
         if text:
             self.text = Text.from_markup(text) if isinstance(text, str) else text
@@ -112,6 +130,12 @@ class Spinner:
             self.style = style
         if speed:
             self._update_speed = speed
+        if spinner_position is not None:
+            if spinner_position not in ("left", "right"):
+                raise ValueError(
+                    f'spinner_position must be "left" or "right", not {spinner_position!r}'
+                )
+            self.spinner_position = spinner_position
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -119,3 +119,7 @@ benchmarks/env/
 benchmarks/html/
 
 sandbox/
+
+# Ignore Sublime Text project files
+*.sublime-project
+*.sublime-workspace

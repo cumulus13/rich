@@ -136,6 +136,16 @@ Run the following command to see the available choices for ``spinner``::
 
     python -m rich.spinner
 
+By default the spinner frame is shown to the left of the status text, and everything is erased from the terminal once the status stops (e.g. on exiting the ``with`` block). Both are configurable:
+
+    with console.status("Working...", spinner_position="right"):
+        do_work()
+
+    with console.status("Working...", persist="last"):
+        do_work()
+
+``persist="last"`` leaves the final status message behind as a plain line instead of erasing it, and ``persist="all"`` leaves every message passed to ``status.update()`` behind, one per line, building up a history as the status progresses.
+
 
 Justify / Alignment
 -------------------
