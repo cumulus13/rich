@@ -1,11 +1,11 @@
 [tool.poetry]
 name = "rich"
-homepage = "https://github.com/Textualize/rich"
+homepage = "https://github.com/cumulus13/rich2"
 documentation = "https://rich.readthedocs.io/en/latest/"
-version = "15.0.1"
+version = "15.0.2"
 description = "Render rich text, tables, progress bars, syntax highlighting, markdown and more to the terminal"
 authors = [
-    "Will McGugan <willmcgugan@gmail.com>",
+    "Hadi Cahyadi <cumulus13@gmail.com>",
 ]
 license = "MIT"
 readme = "README.md"
@@ -27,6 +27,9 @@ classifiers = [
 ]
 include = [
     "rich/py.typed",
+]
+packages = [
+    { include = "rich" },
 ]
 
 [tool.poetry.dependencies]
@@ -51,6 +54,11 @@ pytest-cov = "^3.0.0"
 attrs = "^21.4.0"
 pre-commit = "^2.17.0"
 typing-extensions = ">=4.0.0, <5.0"
+
+[tool.setuptools]
+packages = [
+    "rich",
+]
 
 [tool.mypy]
 files = [

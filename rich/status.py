@@ -124,10 +124,21 @@ class Status(JupyterMixin):
         """Start the status animation."""
         self._live.start()
 
-    def stop(self) -> None:
+    # def stop(self) -> None:
+    #     """Stop the spinner animation."""
+    #     self._live.stop()
+    #     if self.persist:
+    #         # Leave the final message behind as a plain, non-animated line -
+    #         # never a frozen spinner frame.
+    #         self.console.print(self.status)
+
+    def stop(self, persist: Optional["PersistMode"] = None) -> None:
         """Stop the spinner animation."""
+        if not self._live.is_started:
+            return
         self._live.stop()
-        if self.persist:
+        should_persist = self.persist if persist is None else persist
+        if should_persist:
             # Leave the final message behind as a plain, non-animated line -
             # never a frozen spinner frame.
             self.console.print(self.status)
